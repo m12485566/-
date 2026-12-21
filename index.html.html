@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BulkGuard OP｜散裝貨多港航次風險快篩</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-hover: #0a355c;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --yellow: #d97706;
+      --yellow-bg: #fffbeb;
+      --yellow-border: #fde68a;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --radius: 12px;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c81 0%, #1e3a5f 100%);
+      color: #fff;
+      padding: 20px 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+    .badge-edition {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 960px) {
+      main { grid-template-columns: 420px 1fr; align-items: start; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e2e8f0; }
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 12px 0 6px;
+      color: #334155;
+    }
+    select, input[type="text"], input[type="date"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+    .custom-cargo-box {
+      display: none;
+      grid-template-columns: 1fr 120px;
+      gap: 8px;
+      margin-top: 8px;
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+    }
+    .port-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .port-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .port-section-header span {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .btn-add {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-add:hover { background: #dbeafe; }
+    .port-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 132px 30px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .port-idx {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 7px 0;
+    }
+    .btn-del {
+      background: #fef2f2;
+      color: var(--red);
+      border: 1px solid var(--red-border);
+      border-radius: 6px;
+      height: 35px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-del:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    /* Results */
+    .summary-banner {
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border: 1px solid transparent;
+    }
+    .banner-red { background: var(--red-bg); border-color: var(--red-border); color: #991b1b; }
+    .banner-yellow { background: var(--yellow-bg); border-color: var(--yellow-border); color: #92400e; }
+    .banner-green { background: var(--green-bg); border-color: var(--green-border); color: #065f46; }
+    .summary-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .summary-meta { font-size: 13px; margin: 4px 0 0; opacity: 0.9; }
+    .risk-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fff;
+      border: 1px solid currentColor;
+    }
+    .alert-group { margin-bottom: 18px; }
+    .alert-group h3 {
+      font-size: 14px;
+      margin: 0 0 8px;
+      color: #334155;
+      border-left: 4px solid var(--primary);
+      padding-left: 8px;
+    }
+    .alert-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+    }
+    .alert-red { background: var(--red-bg); border-color: var(--red-border); }
+    .alert-yellow { background: var(--yellow-bg); border-color: var(--yellow-border); }
+    .alert-green { background: var(--green-bg); border-color: var(--green-border); }
+    .alert-item strong { display: block; margin-bottom: 2px; }
+
+    .port-subcard {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .port-subcard-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .mini-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .tag-red { background: #fee2e2; color: #991b1b; }
+    .tag-yellow { background: #fef3c7; color: #92400e; }
+    .tag-green { background: #d1fae5; color: #065f46; }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input { margin-top: 3px; width: 16px; height: 16px; cursor: pointer; }
+    .checklist-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .email-box {
+      width: 100%;
+      height: 220px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      resize: vertical;
+      color: #0f172a;
+      line-height: 1.45;
+    }
+    .btn-copy {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #334155; }
+    .disclaimer {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>BulkGuard OP｜散裝貨多港航次風險快篩</h1>
+      <p>輸入租家指示（貨物、多組裝卸港與日期），即時產出紅黃綠燈警示與船長指示信</p>
+    </div>
+    <span class="badge-edition">Multi-Port Edition｜23 貨物 / 28 港口</span>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Input Form -->
+  <section class="card">
+    <h2>1. 租家指示輸入 (Voyage Orders)</h2>
+    <div class="presets">
+      <button class="preset-btn" onclick="applyPreset('high')">🔴 高風險：印尼兩港鎳礦</button>
+      <button class="preset-btn" onclick="applyPreset('medium')">🟡 中風險：澳洲焦煤→中台</button>
+      <button class="preset-btn" onclick="applyPreset('low')">🟢 低風險：乾季穀物</button>
+    </div>
+
+    <label class="field-label" for="cargoSelect">裝貨名稱 (BCSN / 散裝貨)</label>
+    <select id="cargoSelect" onchange="toggleCustomCargo()"></select>
+
+    <div id="customCargoBox" class="custom-cargo-box">
+      <input type="text" id="customCargoName" placeholder="輸入自訂貨物名稱 (如: ZINC ORE)" />
+      <select id="customCargoGroup">
+        <option value="Group A">Group A (易液化)</option>
+        <option value="Group B">Group B (危險品)</option>
+        <option value="Group C" selected>Group C (一般)</option>
+      </select>
+    </div>
+
+    <div class="port-section">
+      <div class="port-section-header">
+        <span>裝貨港清單 (POL)</span>
+        <button type="button" class="btn-add" onclick="addPortRow('pol')">+ 新增裝貨港</button>
+      </div>
+      <div id="polContainer"></div>
+    </div>
+
+    <div class="port-section">
+      <div class="port-section-header">
+        <span>卸貨港清單 (POD)</span>
+        <button type="button" class="btn-add" onclick="addPortRow('pod')">+ 新增卸貨港</button>
+      </div>
+      <div id="podContainer"></div>
+    </div>
+
+    <button class="btn-primary" onclick="evaluateVoyage()">生成航次即時風險警示</button>
+  </section>
+
+  <!-- Right: Output Dashboard -->
+  <section id="resultArea">
+    <div id="summaryBanner" class="summary-banner banner-green">
+      <div>
+        <p class="summary-title" id="summaryTitle">請點擊「生成航次即時風險警示」</p>
+        <p class="summary-meta" id="summaryMeta">系統將逐站比對貨物特性、港口限制與雨季月份</p>
+      </div>
+      <span class="risk-pill" id="overallPill">待分析</span>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>2. 航次風險警示卡 (Risk Radar)</h2>
+      <div id="cargoAlertsBox" class="alert-group"></div>
+      <div id="polAlertsBox" class="alert-group"></div>
+      <div id="podAlertsBox" class="alert-group"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>
+        <span>3. 船東 OP 必辦檢核表</span>
+        <span id="checkProgress" style="font-size:13px; color:var(--muted);">0 / 0</span>
+      </h2>
+      <div id="checklistBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>4. 多港船長航次指示信 (Voyage Instructions)</span>
+        <button class="btn-copy" onclick="copyInstructions()" id="copyBtn">一鍵複製信件</button>
+      </h2>
+      <textarea id="emailDraft" class="email-box" readonly></textarea>
+      <p class="disclaimer">※ 提示：本工具提供預設風險快篩，實際裝卸、NOR 與天候停工計算仍須以當次 Charter Party (租約) 條款為準。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// === 1. 貨物資料庫 (23 種常見散裝貨) ===
+const CARGOS = [
+  // 礦砂與金屬
+  { id: 'nickel_ore', name: '鎳礦 (NICKEL ORE)', group: 'Group A', liquefiable: true, rainSensitive: true, hazard: ['易液化', '需罐式試驗'], holdClean: 'Normal Clean', docs: ['TML / MC 證書 (7天內有效)', '貨物聲明書 (Shipper Declaration)', 'Can Test 紀錄'] },
+  { id: 'iron_ore', name: '鐵礦砂 (IRON ORE / FINES)', group: 'Group A', liquefiable: true, rainSensitive: true, hazard: ['粉礦易液化', '比重高需防超載'], holdClean: 'Normal Clean', docs: ['TML / MC 證書 (粉礦必查)', '積載力學計算確認'] },
+  { id: 'bauxite', name: '鋁土礦 (BAUXITE)', group: 'Group A', liquefiable: true, rainSensitive: true, hazard: ['易液化', '可能動態分離'], holdClean: 'Normal Clean', docs: ['TML / MC 證書 (7天內有效)', '貨物聲明書'] },
+  { id: 'manganese_ore', name: '錳礦 (MANGANESE ORE)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: ['密度高', '注意甲板荷重'], holdClean: 'Normal Clean', docs: ['貨物聲明書', '密度與積載因數確認'] },
+  { id: 'copper_conc', name: '銅精礦 (COPPER CONCENTRATE)', group: 'Group A', liquefiable: true, rainSensitive: true, hazard: ['易液化', '具腐蝕/有毒粉塵'], holdClean: 'Sweep Clean / 嚴防殘留', docs: ['TML / MC 證書', '環境/有毒物質申報'] },
+  { id: 'chrome_ore', name: '鉻礦 (CHROME ORE)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: ['高比重', '注意平艙'], holdClean: 'Normal Clean', docs: ['貨物聲明書'] },
+  { id: 'pig_iron', name: '生鐵 (PIG IRON)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: ['重貨防衝擊', '需墊木確認'], holdClean: 'Normal Clean', docs: ['貨物聲明書', '重貨積載圖'] },
+  { id: 'steel_coils', name: '鋼捲 / 鋼胚 (STEEL COILS / BILLETS)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['怕水鏽蝕', '需嚴格繫固與 LOP'], holdClean: 'Clean & Dry', docs: ['Pre-loading Survey 報告', 'B/L 備註防鏽蝕條款'] },
+  // 能源與建材
+  { id: 'thermal_coal', name: '動力煤 (THERMAL COAL)', group: 'Group B', liquefiable: false, rainSensitive: true, hazard: ['易自燃', '釋放甲烷/一氧化碳'], holdClean: 'Normal Clean', docs: ['貨物溫度監測計畫', '瓦斯濃度偵測儀確認', '硫分/水分申報'] },
+  { id: 'coking_coal', name: '焦煤 (COKING COAL)', group: 'Group B', liquefiable: false, rainSensitive: true, hazard: ['易自燃', '易釋放甲烷'], holdClean: 'Normal Clean', docs: ['通風與測溫紀錄要求', '貨物聲明書'] },
+  { id: 'petcoke', name: '石油焦 (PETROLEUM COKE)', group: 'Group B', liquefiable: false, rainSensitive: false, hazard: ['易燃粉塵', '污染貨艙難清'], holdClean: 'Normal Clean', docs: ['溫度檢查證明', '防塵與洗艙費用確認'] },
+  { id: 'clinker', name: '水泥熟料 (CEMENT CLINKER)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['極度怕水結塊', '高溫裝貨可能'], holdClean: 'Grain Clean & Dry (極乾燥)', docs: ['艙蓋水密測試 (Hose/Ultrasonic Test)', 'Cargo Temperature 確認'] },
+  { id: 'limestone', name: '石灰石 (LIMESTONE)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: ['粉塵多', '低風險一般貨'], holdClean: 'Normal Clean', docs: ['貨物聲明書'] },
+  { id: 'gypsum', name: '石膏 (GYPSUM)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['遇水易硬化結塊'], holdClean: 'Clean & Dry', docs: ['貨物聲明書'] },
+  { id: 'aggregates', name: '碎石 / 骨材 (AGGREGATES)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: ['一般散裝貨'], holdClean: 'Normal Clean', docs: ['貨物聲明書'] },
+  // 農產與化肥
+  { id: 'wheat', name: '小麥 (WHEAT)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['極怕水發霉', '需嚴格檢疫'], holdClean: 'Grain Clean (無蟲無異味)', docs: ['Hold Inspection 驗艙通過證書', '煙燻證明 (Fumigation)', '植檢證明'] },
+  { id: 'corn', name: '玉米 (CORN / MAIZE)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['怕水發霉發熱', '需通風管理'], holdClean: 'Grain Clean', docs: ['驗艙證書', '煙燻證明', '溫濕度紀錄'] },
+  { id: 'soybeans', name: '黃豆 (SOYBEANS)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['怕受潮變質', '高貨值防短裝索賠'], holdClean: 'Grain Clean', docs: ['水呎檢定報告', '煙燻證明', '艙蓋水密測試'] },
+  { id: 'barley', name: '大麥 (BARLEY)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['怕水發霉'], holdClean: 'Grain Clean', docs: ['驗艙證書', '植檢證明'] },
+  { id: 'wood_chips', name: '木片 (WOOD CHIPS)', group: 'Group B', liquefiable: false, rainSensitive: true, hazard: ['耗氧窒息風險', '易發熱自燃'], holdClean: 'Clean & Dry', docs: ['密閉空間進入管制提醒', '氧氣偵測確認'] },
+  { id: 'urea', name: '尿素 (UREA)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['易吸濕結塊', '具微腐蝕性'], holdClean: 'Grain Clean & Dry', docs: ['艙蓋水密確認', '防潮襯墊/清潔確認'] },
+  { id: 'dap', name: '磷酸二銨 (DAP)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['怕水結塊', '腐蝕性粉塵'], holdClean: 'Grain Clean & Dry', docs: ['貨物聲明書', '艙蓋水密確認'] },
+  { id: 'mop', name: '氯化鉀 (POTASH / MOP)', group: 'Group C', liquefiable: false, rainSensitive: true, hazard: ['極易吸濕', '強鹽分腐蝕'], holdClean: 'Clean & Dry', docs: ['貨物聲明書', '裝卸後徹底淡水沖艙提醒'] },
+  { id: 'custom', name: '＋ 自訂其他貨物 (Custom Cargo)', group: 'Group C', liquefiable: false, rainSensitive: false, hazard: [], holdClean: '依租約確認', docs: ['貨物聲明書 (BCSN)'] }
+];
+
+// === 2. 港口資料庫 (28 個亞太與全球主流散裝港) ===
+const PORTS = [
+  // 印尼
+  { code: 'IDMRW', name: '印尼 莫羅瓦利 (Morowali)', draft: 14.5, rainyMonths: [11,12,1,2,3,4], notice: '印尼出口礦產需提前備齊出口許可與檢驗文件；雨季常因降雨停工。' },
+  { code: 'IDBDJ', name: '印尼 南加里曼丹/班賈爾馬辛 (Banjarmasin)', draft: 11.0, rainyMonths: [11,12,1,2,3], notice: '多為錨地過駁 (Anchorage Loading)，須注意駁船交接與雨季湧浪。' },
+  { code: 'IDSMD', name: '印尼 三馬林達 (Samarinda)', draft: 10.5, rainyMonths: [11,12,1,2,3,4], notice: '錨地裝煤為主，注意當地海關/軍警登輪檢查與 EPDA 匯款時效。' },
+  { code: 'IDTAB', name: '印尼 塔邦 (Taboneo)', draft: 14.0, rainyMonths: [11,12,1,2,3], notice: '常見大型煤炭錨地裝載，注意抓斗/浮吊效率與 WWDSHEX 停工記錄。' },
+  { code: 'IDWDA', name: '印尼 韋達灣 (Weda Bay)', draft: 15.0, rainyMonths: [11,12,1,2,3,4,5], notice: '鎳礦/冶金重點港，注意裝船前 TML/MC 正本效期與雨天關艙。' },
+  // 澳洲
+  { code: 'AUPHE', name: '澳洲 黑德蘭 (Port Hedland)', draft: 17.5, rainyMonths: [1,2,3], notice: '1–3 月為氣旋季 (Cyclone Season)，港務嚴格控管吃水與裝卸速度。' },
+  { code: 'AUNCL', name: '澳洲 紐卡斯爾 (Newcastle)', draft: 15.2, rainyMonths: [2,3,4], notice: '等泊時間 (Waiting Time) 波動大，留意排隊順延與右舷靠泊要求。' },
+  { code: 'AUHAY', name: '澳洲 海波因特 (Hay Point)', draft: 16.5, rainyMonths: [1,2,3], notice: '煤炭出口大港，留意氣旋警報與裝載機停機保養公告。' },
+  { code: 'AUMAL', name: '澳洲 墨爾本 (Melbourne)', draft: 12.1, rainyMonths: [5,6,7,8], notice: '嚴格檢疫 (Biosecurity)，穀物/一般貨靠泊前確認貨艙清潔紀錄。' },
+  { code: 'AUKWN', name: '澳洲 奎納納 (Kwinana)', draft: 13.0, rainyMonths: [5,6,7,8], notice: '穀物出口重點港，驗艙標準極嚴，須達 Grain Clean 並無任何蟲害。' },
+  // 台灣
+  { code: 'TWTXG', name: '台灣 台中港 (Taichung)', draft: 13.5, rainyMonths: [5,6,7,8], notice: '東北季風強勁 (10–3月)，靠泊引水與拖船作業需提前評估風浪。' },
+  { code: 'TWKHH', name: '台灣 高雄港 (Kaohsiung)', draft: 14.5, rainyMonths: [5,6,7,8,9], notice: '夏季留意颱風警報；散裝碼頭卸貨須配合環保局防塵灑水規定。' },
+  { code: 'TWHUN', name: '台灣 花蓮港 (Hualien)', draft: 12.0, rainyMonths: [5,6,9,10], notice: '防波堤外湧浪較大，港區偶有地震後停工檢查或湧浪封港風險。' },
+  { code: 'TWKEL', name: '台灣 基隆港 (Keelung)', draft: 11.5, rainyMonths: [10,11,12,1,2], notice: '冬季東北季風與連續降雨頻繁，怕水貨物務必緊盯開關艙時機。' },
+  // 中國
+  { code: 'CNLYG', name: '中國 連雲港 (Lianyungang)', draft: 15.0, rainyMonths: [6,7,8], notice: '環保與海關單證查驗嚴格，確認 24 小時預報艙單與 NOR 遞交條件。' },
+  { code: 'CNZOS', name: '中國 舟山/寧波 (Zhoushan)', draft: 16.0, rainyMonths: [6,7,8,9], notice: '夏秋留意颱風與冬季濃霧封航；錨地等泊須追蹤進港視窗。' },
+  { code: 'CNJTG', name: '中國 京唐港 (Jingtang)', draft: 15.5, rainyMonths: [7,8], notice: '冬季注意寒潮大風與航道結冰風險；環保限產期間可能影響卸率。' },
+  { code: 'CNQDG', name: '中國 青島港 (Qingdao)', draft: 16.5, rainyMonths: [7,8], notice: '礦砂/穀物主港，海事局對壓艙水與船員文件檢查頻率較高。' },
+  { code: 'CNTSN', name: '中國 天津港 (Tianjin)', draft: 14.0, rainyMonths: [7,8], notice: '霧季與寒潮易封航，鋼材與礦砂卸貨須注意現場理貨簽單。' },
+  { code: 'CNGZH', name: '中國 廣州/南沙 (Guangzhou)', draft: 14.0, rainyMonths: [4,5,6,7,8,9], notice: '雨季長且降雨密集，煤炭與穀物卸貨特別留意降雨停工計時。' },
+  // 越南與東南亞
+  { code: 'VNHPH', name: '越南 海防 (Haiphong)', draft: 9.5, rainyMonths: [5,6,7,8,9,10], notice: '受潮汐吃水限制明顯，確認是否需錨地減載 (Lightening)。' },
+  { code: 'VNVUT', name: '越南 頭頓/蓋梅 (Vung Tau)', draft: 14.0, rainyMonths: [5,6,7,8,9,10], notice: '雨季陣雨頻繁，提前確認代理檢疫與進港引水排程。' },
+  { code: 'MYPKG', name: '馬來西亞 巴生港 (Port Klang)', draft: 14.0, rainyMonths: [4,5,10,11], notice: '留意靠泊窗口與當地海關申報時效。' },
+  { code: 'SGSIN', name: '新加坡 (Singapore - Bunker/Transit)', draft: 16.0, rainyMonths: [11,12,1], notice: '常用作加油港，確認加油窗與錨地費用計算。' },
+  // 全球遠洋代表港
+  { code: 'BRTUB', name: '巴西 圖巴朗 (Tubarao)', draft: 17.5, rainyMonths: [11,12,1,2,3], notice: '鐵礦砂裝率極高，需嚴格控管裝載順序與壓艙水排放速率。' },
+  { code: 'BRSSZ', name: '巴西 桑托斯 (Santos)', draft: 13.2, rainyMonths: [1,2,3,11,12], notice: '穀物出口旺季塞港嚴重，夏季雷陣雨頻繁，注意等泊與雨天條款。' },
+  { code: 'USMSY', name: '美國 紐奧良 (New Orleans / USG)', draft: 13.7, rainyMonths: [5,6,7,8,9], notice: '密西西比河水位與 6–11 月颶風季須密切追蹤，留意 96 小時 USCG 預報。' },
+  { code: 'INPAV', name: '印度 維沙卡帕特南 (Vizag)', draft: 14.5, rainyMonths: [6,7,8,9,10], notice: '西南季風期間 (6–9月) 易停工，印度海關與稅號文件要求繁瑣。' }
+];
+
+let polRows = [];
+let podRows = [];
+
+function init() {
+  const cargoSelect = document.getElementById('cargoSelect');
+  CARGOS.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.id === 'custom' ? c.name : `${c.name} [${c.group}]`;
+    cargoSelect.appendChild(opt);
+  });
+
+  // 預設先跑高風險多港範例
+  applyPreset('high');
+}
+
+function toggleCustomCargo() {
+  const val = document.getElementById('cargoSelect').value;
+  document.getElementById('customCargoBox').style.display = (val === 'custom') ? 'grid' : 'none';
+}
+
+function buildPortOptions(selectedCode) {
+  return PORTS.map(p => `<option value="${p.code}" ${p.code === selectedCode ? 'selected' : ''}>${p.name}</option>`).join('');
+}
+
+function renderPortRows(type) {
+  const container = document.getElementById(type === 'pol' ? 'polContainer' : 'podContainer');
+  const rows = type === 'pol' ? polRows : podRows;
+  container.innerHTML = '';
+
+  rows.forEach((row, idx) => {
+    const div = document.createElement('div');
+    div.className = 'port-row';
+    div.innerHTML = `
+      <div class="port-idx">#${idx + 1}</div>
+      <select onchange="updatePortRow('${type}', ${idx}, 'code', this.value)">
+        ${buildPortOptions(row.code)}
+      </select>
+      <input type="date" value="${row.date}" onchange="updatePortRow('${type}', ${idx}, 'date', this.value)" />
+      <button type="button" class="btn-del" ${rows.length <= 1 ? 'disabled' : ''} onclick="removePortRow('${type}', ${idx})" title="刪除港口">×</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addPortRow(type) {
+  const defaultDate = type === 'pol' ? '2026-12-22' : '2027-01-05';
+  const defaultCode = type === 'pol' ? 'IDMRW' : 'CNLYG';
+  if (type === 'pol') polRows.push({ code: defaultCode, date: defaultDate });
+  else podRows.push({ code: defaultCode, date: defaultDate });
+  renderPortRows(type);
+}
+
+function removePortRow(type, idx) {
+  if (type === 'pol' && polRows.length > 1) polRows.splice(idx, 1);
+  if (type === 'pod' && podRows.length > 1) podRows.splice(idx, 1);
+  renderPortRows(type);
+}
+
+function updatePortRow(type, idx, field, value) {
+  if (type === 'pol') polRows[idx][field] = value;
+  else podRows[idx][field] = value;
+}
+
+function applyPreset(level) {
+  if (level === 'high') {
+    document.getElementById('cargoSelect').value = 'nickel_ore';
+    polRows = [
+      { code: 'IDMRW', date: '2026-12-22' },
+      { code: 'IDWDA', date: '2026-12-28' }
+    ];
+    podRows = [
+      { code: 'CNLYG', date: '2027-01-10' }
+    ];
+  } else if (level === 'medium') {
+    document.getElementById('cargoSelect').value = 'coking_coal';
+    polRows = [{ code: 'AUHAY', date: '2027-02-15' }];
+    podRows = [
+      { code: 'TWTXG', date: '2027-03-02' },
+      { code: 'CNQDG', date: '2027-03-08' }
+    ];
+  } else {
+    document.getElementById('cargoSelect').value = 'wheat';
+    polRows = [{ code: 'AUKWN', date: '2026-12-20' }];
+    podRows = [{ code: 'TWKHH', date: '2027-01-04' }];
+  }
+  toggleCustomCargo();
+  renderPortRows('pol');
+  renderPortRows('pod');
+  evaluateVoyage();
+}
+
+function getMonthFromDate(dateStr) {
+  if (!dateStr) return null;
+  const parts = dateStr.split('-');
+  return parts.length >= 2 ? parseInt(parts[1], 10) : null;
+}
+
+function evaluatePortRisk(port, dateStr, cargo) {
+  const month = getMonthFromDate(dateStr);
+  const inRainy = month ? port.rainyMonths.includes(month) : false;
+  let level = 'green';
+  const notes = [];
+
+  if (inRainy && cargo.liquefiable) {
+    level = 'red';
+    notes.push(`🔴 <strong>雨季 + 易液化紅線</strong>：${month} 月為 ${port.name} 傳統雨季，易導致貨物含水率超標，停工與拒裝風險極高。`);
+  } else if (inRainy && cargo.rainSensitive) {
+    level = 'yellow';
+    notes.push(`🟡 <strong>雨季怕水提醒</strong>：${month} 月屬當地雨季，裝卸期間務必留意開關艙 (Hatch Cover) 停工計時條款 (WWDSHEX 等)。`);
+  } else if (inRainy) {
+    level = 'yellow';
+    notes.push(`🟡 <strong>季節降雨提醒</strong>：${month} 月為當地雨季，留意能見度與作業順延。`);
+  } else {
+    notes.push(`🟢 <strong>季節氣候</strong>：${month ? month + ' 月非傳統雨季' : '未填日期'}，仍請於 ETA 前 7 天覆核氣象預報。`);
+  }
+
+  notes.push(`ℹ️ <strong>吃水限制</strong>：最大約 ${port.draft} m｜${port.notice}`);
+  return { level, notes, inRainy, month };
+}
+
+function maxRisk(a, b) {
+  const rank = { green: 1, yellow: 2, red: 3 };
+  return rank[a] >= rank[b] ? a : b;
+}
+
+function evaluateVoyage() {
+  const selectedId = document.getElementById('cargoSelect').value;
+  let cargo = CARGOS.find(c => c.id === selectedId);
+  if (selectedId === 'custom') {
+    const customName = document.getElementById('customCargoName').value.trim() || '自訂散裝貨';
+    const customGroup = document.getElementById('customCargoGroup').value;
+    cargo = {
+      id: 'custom',
+      name: `${customName} [${customGroup}]`,
+      group: customGroup,
+      liquefiable: customGroup === 'Group A',
+      rainSensitive: customGroup === 'Group A' || customGroup === 'Group B',
+      hazard: customGroup === 'Group A' ? ['自訂 Group A 易液化'] : customGroup === 'Group B' ? ['自訂 Group B 危險品'] : ['一般貨'],
+      holdClean: '依租約確認',
+      docs: ['貨物聲明書 (BCSN)', ...(customGroup === 'Group A' ? ['TML / MC 證書 (7天內有效)'] : [])]
+    };
+  }
+
+  let overall = 'green';
+  if (cargo.liquefiable || cargo.group === 'Group A') overall = 'yellow';
+
+  // 1. 貨物合規紅線
+  const cargoBox = document.getElementById('cargoAlertsBox');
+  let cargoHtml = `<h3>貨物合規紅線｜${cargo.name}</h3>`;
+  if (cargo.liquefiable) {
+    overall = maxRisk(overall, 'yellow');
+    cargoHtml += `<div class="alert-item alert-red"><strong>🔴 IMSBC Group A (易液化貨物)</strong>開裝前必須取得有效 TML / MC 證書（取樣須於裝貨前 7 天內完成），並提醒船長執行罐式試驗 (Can Test)。</div>`;
+  } else if (cargo.group === 'Group B') {
+    overall = maxRisk(overall, 'yellow');
+    cargoHtml += `<div class="alert-item alert-yellow"><strong>🟡 IMSBC Group B (具化學危險性)</strong>需嚴格遵守通風、溫度/瓦斯監測或密閉空間安全管制。</div>`;
+  } else {
+    cargoHtml += `<div class="alert-item alert-green"><strong>🟢 IMSBC Group C (一般固體散裝貨)</strong>無液化與化學危險，重點放在貨艙清潔標準 (${cargo.holdClean}) 與防潮。</div>`;
+  }
+  if (cargo.hazard.length > 0) {
+    cargoHtml += `<div class="alert-item"><strong>📌 風險標籤 & 清潔標準</strong>標籤：${cargo.hazard.join('、')}｜貨艙清潔：<code>${cargo.holdClean}</code></div>`;
+  }
+  cargoBox.innerHTML = cargoHtml;
+
+  // 2. 裝貨港逐站提醒
+  const polBox = document.getElementById('polAlertsBox');
+  let polHtml = `<h3>裝貨港逐站提醒 (POL × ${polRows.length})</h3>`;
+  const polSummaryLines = [];
+  polRows.forEach((row, i) => {
+    const port = PORTS.find(p => p.code === row.code);
+    const res = evaluatePortRisk(port, row.date, cargo);
+    overall = maxRisk(overall, res.level);
+    const tagCls = res.level === 'red' ? 'tag-red' : res.level === 'yellow' ? 'tag-yellow' : 'tag-green';
+    const tagTxt = res.level === 'red' ? '高風險' : res.level === 'yellow' ? '中風險' : '低風險';
+    polSummaryLines.push(`POL #${i+1}: ${port.name} (ETA: ${row.date || 'TBD'}) - Max Draft ${port.draft}m${res.inRainy ? ' [RAINY SEASON]' : ''}`);
+    polHtml += `
+      <div class="port-subcard">
+        <div class="port-subcard-head">
+          <span>POL #${i+1}：${port.name} (${row.date || '未填日期'})</span>
+          <span class="mini-tag ${tagCls}">${tagTxt}</span>
+        </div>
+        ${res.notes.map(n => `<div style="font-size:12.5px; margin-bottom:4px;">${n}</div>`).join('')}
+      </div>
+    `;
+  });
+  polBox.innerHTML = polHtml;
+
+  // 3. 卸貨港逐站提醒
+  const podBox = document.getElementById('podAlertsBox');
+  let podHtml = `<h3>卸貨港逐站提醒 (POD × ${podRows.length})</h3>`;
+  const podSummaryLines = [];
+  podRows.forEach((row, i) => {
+    const port = PORTS.find(p => p.code === row.code);
+    const res = evaluatePortRisk(port, row.date, cargo);
+    overall = maxRisk(overall, res.level);
+    const tagCls = res.level === 'red' ? 'tag-red' : res.level === 'yellow' ? 'tag-yellow' : 'tag-green';
+    const tagTxt = res.level === 'red' ? '高風險' : res.level === 'yellow' ? '中風險' : '低風險';
+    podSummaryLines.push(`POD #${i+1}: ${port.name} (ETA: ${row.date || 'TBD'}) - Max Draft ${port.draft}m${res.inRainy ? ' [RAINY SEASON]' : ''}`);
+    podHtml += `
+      <div class="port-subcard">
+        <div class="port-subcard-head">
+          <span>POD #${i+1}：${port.name} (${row.date || '未填日期'})</span>
+          <span class="mini-tag ${tagCls}">${tagTxt}</span>
+        </div>
+        ${res.notes.map(n => `<div style="font-size:12.5px; margin-bottom:4px;">${n}</div>`).join('')}
+      </div>
+    `;
+  });
+  podBox.innerHTML = podHtml;
+
+  // 更新頂部摘要 Banner
+  const banner = document.getElementById('summaryBanner');
+  banner.className = 'summary-banner ' + (overall === 'red' ? 'banner-red' : overall === 'yellow' ? 'banner-yellow' : 'banner-green');
+  document.getElementById('overallPill').textContent = overall === 'red' ? '🔴 高風險航次' : overall === 'yellow' ? '🟡 中風險航次' : '🟢 低風險航次';
+  document.getElementById('summaryTitle').textContent = `${cargo.name}`;
+  document.getElementById('summaryMeta').textContent = `航線規模：POL ×${polRows.length} → POD ×${podRows.length}（依「任一港紅燈即整趟紅燈」規則計算）`;
+
+  // 4. 動態檢核表
+  const checklistItems = [
+    ...cargo.docs.map(d => `必辦文件：確認 ${d}`),
+    `貨艙清潔：確認符合 ${cargo.holdClean} 標準`,
+    ...(polRows.length > 1 || podRows.length > 1 ? ['多港作業：逐站確認獨立 NOR 遞交時間與分段 SOF 簽核'] : ['標準作業：確保船長準時遞交 NOR 並逐條核對 SOF']),
+    '提單把關：若有受潮、結塊或短裝疑慮，提醒船長開立 LOP (抗議書) 並通知 P&I',
+    '財務與代理：追蹤各港 EPDA 匯款時效與 24/48 小時海關預報艙單'
+  ];
+  const clBox = document.getElementById('checklistBox');
+  clBox.innerHTML = checklistItems.map((text, idx) => `
+    <label class="checklist-item">
+      <input type="checkbox" onchange="updateCheckProgress(this)" />
+      <span>${text}</span>
+    </label>
+  `).join('');
+  updateCheckProgress();
+
+  // 5. 多港船長指示信草稿
+  const draft = `Subject: Voyage Instructions – ${cargo.name} | POL x${polRows.length} to POD x${podRows.length}
+
+Dear Captain,
+
+Please find below our voyage instructions and key risk reminders for this fixture:
+
+1. CARGO DETAILS
+- Cargo: ${cargo.name} (${cargo.group})
+- Hold Cleaning Req.: ${cargo.holdClean}
+- Required Docs: ${cargo.docs.join(', ')}
+${cargo.liquefiable ? '- CRITICAL: Group A liquefiable cargo. Do NOT commence loading without valid TML/MC certificates (sampled within 7 days) and conduct Can Test prior to/during loading.' : ''}
+${cargo.group === 'Group B' ? '- CAUTION: Group B hazardous cargo. Strictly follow ventilation, gas/temperature monitoring, and enclosed space entry protocols.' : ''}
+
+2. ROTATION & ETA
+${polSummaryLines.join('\n')}
+${podSummaryLines.join('\n')}
+
+3. KEY OPERATIONAL REMINDERS
+- NOR & SOF: Tender valid NOR strictly per Charter Party terms at EACH load/discharge port. Keep detailed SOF records, especially for rain stops (WWDSHEX / hatch closing times).
+- Draft & Stowage: Verify max permissible draft at every berth/anchorage before arrival.
+- Cargo Claims / B/L: Do NOT sign Clean B/L if cargo appears wet, damaged, or short. Issue Letter of Protest (LOP) immediately and notify Owners/P&I.
+
+Please confirm receipt and revert with your updated ETA and ROB.
+
+Best regards,
+Operations Department (Owner OP)`;
+
+  document.getElementById('emailDraft').value = draft;
+}
+
+function updateCheckProgress(cb) {
+  if (cb) cb.parentElement.classList.toggle('done', cb.checked);
+  const all = document.querySelectorAll('#checklistBox input[type="checkbox"]');
+  const checked = document.querySelectorAll('#checklistBox input[type="checkbox"]:checked');
+  document.getElementById('checkProgress').textContent = `${checked.length} / ${all.length}`;
+}
+
+function copyInstructions() {
+  const txt = document.getElementById('emailDraft');
+  txt.select();
+  navigator.clipboard.writeText(txt.value).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '已複製！';
+    setTimeout(() => btn.textContent = '一鍵複製信件', 1500);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
